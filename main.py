@@ -36,6 +36,11 @@ nodes = [r for r in resources if r["type"] == "node"]
 nodes = sorted(nodes, key=lambda n: n["node"])
 
 guests = [r for r in resources if r["type"] in ("qemu", "lxc")]
+guests = sorted(guests, key=lambda g: g["vmid"])
+
+storages = [r for r in resources if r["type"] == "storage"]
+storages = sorted(storages, key=lambda s: s["id"])
+
 running = [g for g in guests if g["status"] == "running"]
 
 draw = ImageDraw.Draw(img)
@@ -60,7 +65,11 @@ draw.text((width - 50, 50), now, font=f_title, fill="white", anchor="ra")
 x, y = 50, 250
 card_width, card_height = 720, 300
 
-for n in nodes:
+max_nodes = 3
+shown = nodes[:max_nodes]
+hidden = len(nodes) - len(shown)
+
+for n in shown:
     cpu = n["cpu"]
     ram = n["mem"] / n["maxmem"]
     days = int(n["uptime"] // 86400)
@@ -93,5 +102,69 @@ for n in nodes:
     draw.rounded_rectangle((x + 40, y + 250, x + 40 + (card_width - 80) * ram, y + 270), radius=0, fill=ram_usage_colour(ram))
 
     y += card_height + 40
+
+if hidden:
+    draw.text((x + 40, y), f"+{hidden} more nodes", font=f_label, fill="#7d8590")
+
+# Guests Card
+
+guests_x = 50 + card_width + 40
+guests_y = 250
+
+panel_width = width - 50 - guests_x
+panel_height = 1130 - guests_y
+
+draw.rounded_rectangle((guests_x, guests_y, guests_x + panel_width, guests_y + panel_height), radius=2, fill="#1a1f26")
+draw.text((guests_x + 40, guests_y + 30), "Guests", font=f_subtitle, fill="white")
+
+# Guests Tiles
+
+columns = 4
+gap = 24
+tile_width = (panel_width - 80 - gap * (columns - 1)) // columns
+tile_height = 120
+
+for i, g in enumerate(guests):
+    column = i % columns
+    row = i // columns
+
+    tile_x = guests_x + 40 + column * (tile_width + gap)
+    tile_y = guests_y + 130 + row * (tile_height + gap)
+
+    up = g["status"] == "running"
+
+    draw.rounded_rectangle((tile_x, tile_y, tile_x + tile_width, tile_y + tile_height), radius=2, fill="#202226")
+    draw.ellipse((tile_x + 24, tile_y + 30, tile_x + 44, tile_y + 50), fill= "#7ec699" if up else "#4a5058")
+
+    draw.text((tile_x + 60, tile_y + 20), g.get("name", "?"), font=f_label, fill="white" if up else "#7d8590")
+    draw.text((tile_x + 24, tile_y + 70), f"{g['vmid']}  {g['type']}", font=f_label, fill="#7d8590")
+
+# Storage Card
+
+space = (height - 50) - (y + 120) - 60
+max_storage = space // 90
+
+storages = [s for s in storages if s.get("maxdisk")]
+shown_storage = storages[:max_storage]
+hidden_storage = len(storages) - len(shown_storage)
+
+draw.rounded_rectangle((x, y, x + card_width, height - 50), radius=2, fill="#1a1f26")
+draw.text((x + 40, y + 30), "Storage", font=f_subtitle, fill="white")
+
+storage_y = y + 120
+for s in shown_storage:
+    used = s["disk"] / s["maxdisk"]
+    label = f"{s['node']}/{s['storage']}"
+
+    draw.text((x + 40, storage_y), label, font=f_label, fill="#7d8590")
+    draw.text((x + card_width - 40, storage_y), f"{used * 100:.0f}%", font=f_label, fill="white", anchor="ra")
+
+    draw.rounded_rectangle((x + 40, storage_y + 45, x + card_width - 40, storage_y + 60), radius=0, fill="#2a2f36")
+    draw.rounded_rectangle((x + 40, storage_y + 45, x + 40 + (card_width - 80) * used, storage_y + 60), radius=0, fill=ram_usage_colour(used))
+
+    storage_y += 90
+
+if hidden_storage:
+    draw.text((x + 40, storage_y), f"+{hidden_storage} more", font=f_label, fill="#7d8590")
 
 img.save("wallpaper.png")
