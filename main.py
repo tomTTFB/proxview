@@ -8,8 +8,17 @@ from datetime import datetime
 import glob
 import time
 from wallpaper_set import set_wallpaper
+import sys
 
-load_dotenv()
+if getattr(sys, "frozen", False):
+    # running as the PyInstaller build
+    app_dir = os.path.dirname(sys.executable)
+    res_dir = sys._MEIPASS
+else:
+    app_dir = res_dir = os.path.dirname(os.path.abspath(__file__))
+
+load_dotenv(os.path.join(app_dir, ".env"))
+FONT = os.path.join(res_dir, "fonts", "DejaVuSansMono.ttf")
 
 screen_width = int(os.getenv("WIDTH"))
 screen_height = int(os.getenv("HEIGHT"))

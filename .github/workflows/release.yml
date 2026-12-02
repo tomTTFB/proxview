@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: proxview-linux
+          - os: windows-latest
+            name: proxview-windows.exe
+          - os: macos-latest
+            name: proxview-macos
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build
+        run: pyinstaller --onefile --name proxview --add-data "fonts:fonts" main.py
+
+      - name: Rename
+        shell: bash
+        run: |
+          if [ -f dist/proxview.exe ]; then
+            mv dist/proxview.exe dist/${{ matrix.name }}
+          else
+            mv dist/proxview dist/${{ matrix.name }}
+          fi
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.name }}
