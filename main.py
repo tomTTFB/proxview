@@ -36,7 +36,7 @@ nodes = [r for r in resources if r["type"] == "node"]
 nodes = sorted(nodes, key=lambda n: n["node"])
 
 guests = [r for r in resources if r["type"] in ("qemu", "lxc")]
-guests = sorted(guests, key=lambda g: g["vmid"])
+guests = sorted(guests, key=lambda g: (g["status"] == "running", g["vmid"]))
 
 storages = [r for r in resources if r["type"] == "storage"]
 storages = sorted(storages, key=lambda s: s["id"])
@@ -49,6 +49,7 @@ f_title = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.tt
 f_subtitle = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 60)
 f_small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 45)
 f_label = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 35)
+f_tiny = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 28)
 
 # title
 draw.text((50, 50), "Proxview", font=f_title, fill="white")
@@ -97,7 +98,7 @@ for n in shown:
     # RAM
     draw.text((x + 40, y + 205), "RAM", font=f_label, fill="#7d8590")
     draw.text((x + card_width - 40, y + 205), f"{ram * 100:.0f}%", font=f_label, fill="white", anchor="ra")
-    
+
     draw.rounded_rectangle((x + 40, y + 250, x + card_width - 40, y + 270), radius=0, fill="#2a2f36")
     draw.rounded_rectangle((x + 40, y + 250, x + 40 + (card_width - 80) * ram, y + 270), radius=0, fill=ram_usage_colour(ram))
 
@@ -105,6 +106,7 @@ for n in shown:
 
 if hidden:
     draw.text((x + 40, y), f"+{hidden} more nodes", font=f_label, fill="#7d8590")
+    y+=60
 
 # Guests Card
 
@@ -124,7 +126,11 @@ gap = 24
 tile_width = (panel_width - 80 - gap * (columns - 1)) // columns
 tile_height = 120
 
-for i, g in enumerate(guests):
+max_guests = 20
+shown_guests = guests[:max_guests]
+hidden_guests = len(guests) - len(shown_guests)
+
+for i, g in enumerate(shown_guests):
     column = i % columns
     row = i // columns
 
@@ -137,7 +143,16 @@ for i, g in enumerate(guests):
     draw.ellipse((tile_x + 24, tile_y + 30, tile_x + 44, tile_y + 50), fill= "#7ec699" if up else "#4a5058")
 
     draw.text((tile_x + 60, tile_y + 20), g.get("name", "?"), font=f_label, fill="white" if up else "#7d8590")
-    draw.text((tile_x + 24, tile_y + 70), f"{g['vmid']}  {g['type']}", font=f_label, fill="#7d8590")
+    draw.text((tile_x + tile_width - 24, tile_y + 28), f"{g['vmid']} {g['type']}", font=f_tiny, fill="#7d8590", anchor="ra")
+
+    if up:
+        guest_cpu = g["cpu"] * 100
+        guest_ram = g["mem"] / g["maxmem"] * 100
+        stats = f"CPU {guest_cpu:.0f}%   RAM {guest_ram:.0f}%"
+    else:
+        stats = "stopped"
+
+    draw.text((tile_x + 24, tile_y + 70), stats, font=f_label, fill="#7d8590")
 
 # Storage Card
 
