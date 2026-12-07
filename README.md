@@ -2,6 +2,12 @@
 
 A live desktop wallpaper made in Python that shows the state of your Proxmox cluster.
 
+## If you don't have a Proxmox cluster but would like to test
+
+Use this as your PVE_HOST with no auth set
+
+http://proxviewdemo.tomttfb.com/
+
 ## Description
 
 Proxview is a Python script that pulls data from your Proxmox servers API and makes a wallpaper from it then sets it on your desktop and refreshes it every minute, It shows:
